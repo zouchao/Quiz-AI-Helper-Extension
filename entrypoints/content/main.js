@@ -1168,7 +1168,10 @@ export function main() {
             </div>
             <div class="qah-field">
                 <label>API Key${preset.noKey ? ` <span style="color:var(--qah-muted);font-weight:400">(${t('provOptional')})</span>` : ''}</label>
-                <input id="qah-prov-key" type="password" value="${escHtml(d.apiKey)}" placeholder="${d.protocol === 'anthropic' ? 'sk-ant-...' : 'sk-...'}">
+                <div class="qah-secret">
+                    <input id="qah-prov-key" type="password" value="${escHtml(d.apiKey)}" placeholder="${d.protocol === 'anthropic' ? 'sk-ant-...' : 'sk-...'}" autocomplete="off" spellcheck="false">
+                    <button type="button" class="qah-secret-toggle" id="qah-key-toggle" aria-label="${t('keyShow')}" title="${t('keyShow')}" aria-pressed="false">${icon('eye')}</button>
+                </div>
             </div>
             <div class="qah-field">
                 <label>${t('modelLabel')}</label>
@@ -1193,6 +1196,15 @@ export function main() {
     function bindAiEditor() {
         document.getElementById('qah-fetch-models').onclick = () => fetchModels();
         bindModelCombo();
+        document.getElementById('qah-key-toggle').onclick = (e) => {
+            const btn = e.currentTarget, input = document.getElementById('qah-prov-key');
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.innerHTML = icon(show ? 'eyeOff' : 'eye');
+            btn.title = t(show ? 'keyHide' : 'keyShow');
+            btn.setAttribute('aria-label', btn.title);
+            btn.setAttribute('aria-pressed', String(show));
+        };
         document.getElementById('qah-prov-protocol').onchange = (e) => {
             collectAiDraft();
             aiDraft.protocol = e.target.value;

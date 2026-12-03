@@ -177,6 +177,11 @@
 #qah-quick-provider .qah-quick-chevron{right:10px;color:var(--qah-muted)}
 #qah-quick-provider .qah-quick-chevron .qah-ic{width:14px;height:14px}
 /* Model combobox (provider editor): input + arrow, dropdown lists every fetched model */
+.qah-secret{position:relative}
+.qah-field .qah-secret input{padding-right:34px}
+.qah-secret-toggle{position:absolute;top:1px;right:1px;bottom:1px;width:32px;padding:0;border:none;border-radius:0 5px 5px 0;background:none;color:var(--qah-muted);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.qah-secret-toggle:hover{color:var(--qah-ink);background:var(--qah-soft)}
+.qah-secret-toggle .qah-ic{width:15px;height:15px}
 .qah-combo{position:relative;flex:1;min-width:0}
 .qah-field .qah-combo input{padding-right:32px}
 .qah-combo-toggle{position:absolute;top:1px;right:1px;bottom:1px;width:30px;padding:0;border:none;border-radius:0 5px 5px 0;background:none;color:var(--qah-muted);cursor:pointer;display:flex;align-items:center;justify-content:center}
