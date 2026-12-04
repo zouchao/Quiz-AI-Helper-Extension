@@ -87,7 +87,7 @@ git tag v0.2.0 && git push --follow-tags
 
 ### 3. 加载参考资料（可选）
 
-在 **资料** 标签中上传本地文件（PDF / Word / PowerPoint / TXT / Markdown / VTT / SRT 字幕）或粘贴链接，支持多选和网页链接自动识别：
+在 **资料** 标签中上传本地文件（PDF / Word / PowerPoint / TXT / Markdown / VTT / SRT 字幕）或粘贴链接，支持多选和网页链接自动识别。要用当前所在的网页，点 **加载当前网页内容**：直接读取浏览器里已显示的页面，需要登录的页面也能用（粘贴链接时是不带登录状态去访问的）。先在页面上选中一段文字，则只加载选中部分：
 
 <img src="docs/screenshots/03-docs-tab-zh.png" alt="资料标签" width="520">
 

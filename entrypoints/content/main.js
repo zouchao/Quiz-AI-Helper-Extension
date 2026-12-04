@@ -16,8 +16,8 @@ export function main() {
         window.addEventListener('message', (e) => {
             const d = e.data;
             if (!d || d.qahScan !== 'req' || !e.source) return;
-            const own = scanEmbeddedPdfs(document);
-            relayScanToChildren(d.nonce).then(extra => {
+            const own = d.what === 'text' ? [frameText()] : scanEmbeddedPdfs(document);
+            relayScanToChildren(d.nonce, d.what).then(extra => {
                 try { e.source.postMessage({ qahScan: 'res', nonce: d.nonce, urls: own.concat(extra) }, '*'); } catch(err) {}
             });
         });
@@ -788,7 +788,8 @@ export function main() {
 
     // Ask each child frame (cross-origin included) to scan its own document;
     // postMessage reaches cross-origin frames where contentDocument cannot.
-    function relayScanToChildren(nonce) {
+    // what: 'urls' (embedded PDFs, the default) or 'text' (each frame's visible text, for loadCurrentPage)
+    function relayScanToChildren(nonce, what) {
         const promises = [];
         for (let i = 0; i < window.frames.length; i++) {
             const win = window.frames[i];
@@ -803,7 +804,7 @@ export function main() {
                 };
                 window.addEventListener('message', handler);
                 try {
-                    win.postMessage({ qahScan: 'req', nonce }, '*');
+                    win.postMessage({ qahScan: 'req', nonce, what }, '*');
                 } catch(e) {
                     window.removeEventListener('message', handler);
                     resolve([]);
@@ -815,6 +816,42 @@ export function main() {
             }));
         }
         return Promise.all(promises).then(rs => rs.flat());
+    }
+
+    // Visible text of this frame as the user sees it (innerText follows CSS, so hidden
+    // elements, scripts and styles are left out). Runs in subframes too: no panel/btn here.
+    function frameText(hide) {
+        if (!document.body) return '';
+        const prev = (hide || []).map(el => [el, el.style.display]);
+        prev.forEach(([el]) => { el.style.display = 'none'; }); // keep our own UI out; restored before any paint
+        try {
+            return document.body.innerText.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+        } finally {
+            prev.forEach(([el, d]) => { el.style.display = d; });
+        }
+    }
+
+    // Current page as a material: reads the DOM the browser already rendered, so pages behind a
+    // login work (a pasted link is fetched without the user's session). Text selected on the page
+    // wins over the whole page; iframes (cross-origin too, via the relay) are appended.
+    async function loadCurrentPage() {
+        const statusEl = document.getElementById('qah-load-status');
+        const name = (document.title || location.hostname).trim().slice(0, 80);
+        const sel = window.getSelection();
+        const selText = sel && !sel.isCollapsed && !panel.contains(sel.anchorNode) ? sel.toString().trim() : '';
+        let text = selText;
+        if (!text) {
+            const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
+            const parts = [frameText([panel, btn, viewer])].concat(await relayScanToChildren(nonce, 'text'));
+            text = [...new Set(parts.filter(Boolean))].join('\n\n');
+        }
+        if (!text) {
+            if (statusEl) statusEl.textContent = t('pageEmpty');
+            return false;
+        }
+        pdfDocs.push({ name: selText ? t('pageSelName', name) : name, text: text.slice(0, 200000), web: true });
+        if (statusEl) statusEl.textContent = t('fileDone', name);
+        return true;
     }
 
     async function scanAllFrames() {
@@ -864,7 +901,7 @@ export function main() {
         const prevStatus = prevStatusEl ? prevStatusEl.textContent : '';
         let listHtml = pdfDocs.map((d, i) => `
             <div class="qah-pdf-item">
-                ${d.video ? chip('video', 'violet') : chip('file', fileTone(d.name))}<span class="name" title="${escHtml(d.name)}">${escHtml(d.name)}</span>
+                ${d.video ? chip('video', 'violet') : d.web ? chip('globe', 'teal') : chip('file', fileTone(d.name))}<span class="name" title="${escHtml(d.name)}">${escHtml(d.name)}</span>
                 <span class="meta">${d.pages ? t('pagesUnit', d.pages.length) : d.video ? d.video : t('chunksUnit', Math.round(d.text.length/500))}</span>
                 <button class="qah-btn danger" data-rm="${i}" style="padding:4px 8px;font-size:11px">${icon('trash')}${t('del')}</button>
             </div>
@@ -874,6 +911,10 @@ export function main() {
             ${groupTitle('upload', 'teal', t('uploadLabel'))}
             <div class="qah-field">
                 <input type="file" id="qah-pdf-file" accept=".pdf,.docx,.pptx,.txt,.md,.markdown,.vtt,.srt" multiple style="padding:6px">
+            </div>
+            ${groupTitle('globe', 'teal', t('pageLabel'))}
+            <div class="qah-field">
+                <button class="qah-btn secondary" id="qah-load-page" style="width:100%">${icon('globe')}${t('pageBtn')}</button>
             </div>
             ${groupTitle('link', 'blue', t('urlLabel'))}
             <div class="qah-field">
@@ -899,6 +940,13 @@ export function main() {
             for (const file of files) {
                 await loadFile(file);
             }
+            renderDocsTab();
+        };
+
+        // mousedown would clear the page selection before click, so keep focus where it is
+        document.getElementById('qah-load-page').onmousedown = (e) => e.preventDefault();
+        document.getElementById('qah-load-page').onclick = async () => {
+            await loadCurrentPage();
             renderDocsTab();
         };
 

@@ -87,7 +87,7 @@ The **Settings** tab holds the interface language, theme, active domains, hotkey
 
 ### 3. Load reference materials (optional)
 
-In the **Materials** tab, upload local files (PDF / Word / PowerPoint / TXT / Markdown / VTT / SRT subtitles) or paste a link. Multiple selection is supported, and web pages and PDFs are detected automatically:
+In the **Materials** tab, upload local files (PDF / Word / PowerPoint / TXT / Markdown / VTT / SRT subtitles) or paste a link. Multiple selection is supported, and web pages and PDFs are detected automatically. To use the page you are on, click **Load this page's content**: it reads the page as the browser shows it, so pages behind a login work too (a pasted link is fetched without your session). Select some text first to load just that part:
 
 <img src="docs/screenshots/03-docs-tab.png" alt="Materials tab" width="520">
 
