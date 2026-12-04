@@ -24,6 +24,7 @@ export function main() {
 
     // ===== State =====
     let screenshots = []; // [base64 JPEG], sent to the AI in order
+    let shotsAnswered = false; // current screenshots got an answer; the next capture/paste starts a new question
     const MAX_SHOTS = 20;      // keeps requests under provider size limits (Anthropic: 32 MB)
     const SHOT_MAX_EDGE = 2576; // long edge, px; current Claude / GPT vision models downscale beyond this
     let pdfDocs = []; // [{name, text}] - stores all document types
@@ -478,7 +479,7 @@ export function main() {
             </div>
             ${screenshots.length > 1 ? `<div class="qah-shots-tip">${t('shotReorderTip')}</div>` : ''}
         `;
-        document.getElementById('qah-clear-shots').onclick = () => { screenshots = []; renderShots(); resetShotHint(); };
+        document.getElementById('qah-clear-shots').onclick = () => { screenshots = []; shotsAnswered = false; renderShots(); resetShotHint(); };
         box.querySelectorAll('[data-rm-shot]').forEach(b => {
             b.onclick = () => removeShot(parseInt(b.dataset.rmShot));
         });
@@ -732,14 +733,17 @@ export function main() {
         });
     }
 
-    // Append a screenshot; returns false (and shows why) when the list is full
+    // Append a screenshot; returns false (and shows why) when the list is full.
+    // Shots that already got an answer are dropped first so they don't leak into the next question.
     async function addShot(src, okKey) {
         const preview = document.getElementById('qah-question-preview');
-        if (screenshots.length >= MAX_SHOTS) {
+        if (!shotsAnswered && screenshots.length >= MAX_SHOTS) {
             if (preview) setPreview(preview, t('shotLimit', MAX_SHOTS));
             return false;
         }
-        screenshots.push(await toJpegBase64(src));
+        const b64 = await toJpegBase64(src);
+        if (shotsAnswered) { screenshots = []; shotsAnswered = false; }
+        screenshots.push(b64);
         renderShots();
         if (preview) setPreview(preview, t(okKey, screenshots.length));
         return true;
@@ -1547,7 +1551,7 @@ export function main() {
     // ===== Screenshot =====
     async function captureScreenshot() {
         const preview = document.getElementById('qah-question-preview');
-        if (screenshots.length >= MAX_SHOTS) {
+        if (!shotsAnswered && screenshots.length >= MAX_SHOTS) {
             panel.classList.add('show');
             if (preview) setPreview(preview, t('shotLimit', MAX_SHOTS));
             return;
@@ -1675,6 +1679,7 @@ export function main() {
         const userText = userTextParts.join('\n');
 
         setLogoThinking(true);
+        const sentShots = screenshots, sentCount = screenshots.length;
         try {
             let answer;
             if (prov.protocol === 'anthropic') {
@@ -1684,6 +1689,8 @@ export function main() {
             }
             try { await ensureLib('lib/marked.min.js'); } catch(e) { /* fall back to plain text */ }
             answerArea.innerHTML = `<div class="qah-answer-box"><div class="qah-answer-head">${chip('answer', 'gold')}<span>${t('answerTitle')}</span></div>${renderMarkdown(answer)}</div>`;
+            // Mark these shots as used up, unless the list changed while waiting (cleared, or a shot added)
+            if (sentCount && sentShots === screenshots && sentCount === screenshots.length) shotsAnswered = true;
         } catch(e) {
             answerArea.innerHTML = `<div class="qah-answer-box error">${e.message}</div>`;
         } finally {
