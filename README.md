@@ -8,18 +8,18 @@
 
 **English** | [中文](README.zh-CN.md)
 
-A browser extension (Manifest V3) for Chrome, Edge, Firefox and other Chromium browsers: load reference documents, and the AI reads them and answers the quiz questions on the page. Supports screenshot recognition, multiple document formats, and OpenAI / Anthropic or any compatible API.
+A browser extension (Manifest V3) for Chrome, Edge, Firefox and other Chromium browsers: load your reference materials, and the AI reads them and answers the quiz questions on the page. Supports screenshot recognition, multiple file formats, and OpenAI / Anthropic or any compatible API.
 
 ## Features
 
-- 📄 **Document-based Q&A**: load PDF / DOCX / TXT / Markdown (local files or URLs); the AI answers from their content
+- 📄 **Answers from your materials**: load PDF / DOCX / TXT / Markdown (local files or URLs); the AI answers from their content
 - 📸 **Screenshot answering**: capture the current page in one click, or paste a clipboard screenshot with `Ctrl+V`; add up to 20 screenshots for a question that spans several screens, and a vision model reads them in order and answers
-- 🆓 **No-document mode**: skip the references and let the AI answer from its own knowledge
+- 🆓 **No-materials mode**: skip the materials and let the AI answer from its own knowledge
 - 🤖 **Multiple providers**: save several AI providers and switch the one in use with a click (also from the Answer tab)
   - Built-in presets: OpenAI, Anthropic, Gemini, DeepSeek, Qwen, Kimi, Zhipu GLM, SiliconFlow, OpenRouter, Ollama (local), each with its icon, default endpoint and suggested model
   - Or add any custom OpenAI-compatible (`/chat/completions`) or Anthropic endpoint
 - 🈯 **English / 中文**: UI, prompts and store listing are bilingual. Follows the browser language by default and can be switched manually; the AI's answer language can follow the question (default), follow the UI, or be fixed to Chinese or English
-- ☁️ **Sync across devices** (optional): turn it on in Settings to sync your settings, API keys included, through your Chrome account. Requires Chrome sync with Extensions enabled; loaded documents are never synced
+- ☁️ **Sync across devices** (optional): turn it on in Settings to sync your settings, API keys included, through your Chrome account. Requires Chrome sync with Extensions enabled; loaded materials are never synced
 - 🖱️ **Movable floating button**: drag it anywhere if it covers something on the page; the position is remembered per site (Settings → reset)
 - ⌨️ **Custom hotkeys**: `Alt+Q` toggles the panel and `Alt+A` takes a screenshot by default; changes apply immediately
 - 🌐 **Configurable domains**: enabled on all sites by default, or restrict it to specific domains (`*` wildcard supported)
@@ -85,11 +85,11 @@ The **Settings** tab holds the interface language, theme, active domains, hotkey
 
 <img src="docs/screenshots/05-settings-tab.png" alt="Settings tab" width="520">
 
-### 3. Load reference documents (optional)
+### 3. Load reference materials (optional)
 
-In the **Docs** tab, upload local files (PDF / Word / TXT / Markdown) or paste a link. Multiple selection is supported, and web pages and PDFs are detected automatically:
+In the **Materials** tab, upload local files (PDF / Word / TXT / Markdown) or paste a link. Multiple selection is supported, and web pages and PDFs are detected automatically:
 
-<img src="docs/screenshots/03-docs-tab.png" alt="Docs tab" width="520">
+<img src="docs/screenshots/03-docs-tab.png" alt="Materials tab" width="520">
 
 You can also click **Scan this page** to detect PDFs embedded in the page (`iframe` / `embed` / links) and load them as references in one click. PDFs inside cross-origin iframes are found too: the extension runs inside each iframe and relays the results upward through messages (nested iframes are supported). Wait for the page, including its iframes, to finish loading before scanning.
 

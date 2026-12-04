@@ -8,20 +8,20 @@
 
 **中文** | [English](README.md)
 
-一个浏览器扩展（Manifest V3，支持 Chrome / Edge / Firefox 等）：加载参考文档后，AI 理解文档内容并根据页面上的题目自动作答。支持截图识题、多种文档格式，可接入 OpenAI / Anthropic 或任意兼容 API。
+一个浏览器扩展（Manifest V3，支持 Chrome / Edge / Firefox 等）：加载参考资料后，AI 理解资料内容并根据页面上的题目自动作答。支持截图识题、多种文件格式，可接入 OpenAI / Anthropic 或任意兼容 API。
 
 ## 功能特性
 
-- 📄 **参考文档问答** — 加载 PDF / DOCX / TXT / Markdown 文档（本地文件或 URL），AI 基于文档内容作答
+- 📄 **参考资料问答** — 加载 PDF / DOCX / TXT / Markdown 资料（本地文件或 URL），AI 基于资料内容作答
 - 📸 **截图作答** — 一键截取当前页面，或 `Ctrl+V` 粘贴剪贴板截图；一道题跨多屏时可连续添加，最多 20 张，由视觉模型按顺序识别并作答
-- 🆓 **无文档模式** — 不依赖参考资料，直接让 AI 回答页面题目
+- 🆓 **无资料模式** — 不依赖参考资料，直接让 AI 回答页面题目
 - 🤖 **多服务商管理** — 可保存多个 AI 服务商，点一下即可切换当前使用的那个（答题页也能快速切换）
   - 内置预设：OpenAI、Anthropic、Gemini、DeepSeek、通义千问、Kimi、智谱 GLM、硅基流动、OpenRouter、Ollama（本地），自带图标、默认 endpoint 和推荐模型
   - 也可自定义任意 OpenAI 兼容（`/chat/completions`）或 Anthropic 协议的端点
 - 🖱️ **悬浮按钮可拖动** — 挡住网页内容时直接拖到别处，位置按网站分别记住（可在设置中恢复）
 - ⌨️ **可自定义快捷键** — 默认 `Alt+Q` 开关面板、`Alt+A` 截图作答，修改后即时生效
 - 🈯 **中 / English 双语** — 界面、提示词和商店信息均支持中英文，默认跟随浏览器语言，也可在设置中手动切换；AI 回答语言可选跟随题目（默认）、跟随界面、固定中文或英文
-- ☁️ **跨设备同步（可选）** — 在设置中开启后，设置（含 API Key）通过 Chrome 账号同步到其他设备；需登录 Chrome 并开启「扩展程序」同步，已加载的文档不会同步
+- ☁️ **跨设备同步（可选）** — 在设置中开启后，设置（含 API Key）通过 Chrome 账号同步到其他设备；需登录 Chrome 并开启「扩展程序」同步，已加载的资料不会同步
 - 🌐 **生效域名可配置** — 默认在所有网站启用，也可在设置中限定只在指定域名生效（支持 `*` 通配符）
 - 💬 **富文本回答** — 支持 Markdown 渲染、代码高亮显示
 - 🔒 **密钥本地存储** — API Key 仅保存在浏览器 `chrome.storage` 本地，不上传任何服务器
@@ -85,13 +85,13 @@ git tag v0.2.0 && git push --follow-tags
 
 <img src="docs/screenshots/05-settings-tab-zh.png" alt="设置标签" width="520">
 
-### 3. 加载参考文档（可选）
+### 3. 加载参考资料（可选）
 
-在 **文档** 标签中上传本地文件（PDF / Word / TXT / Markdown）或粘贴链接，支持多选和网页链接自动识别：
+在 **资料** 标签中上传本地文件（PDF / Word / TXT / Markdown）或粘贴链接，支持多选和网页链接自动识别：
 
-<img src="docs/screenshots/03-docs-tab-zh.png" alt="文档标签" width="520">
+<img src="docs/screenshots/03-docs-tab-zh.png" alt="资料标签" width="520">
 
-也可以点 **扫描当前页面** 自动检测页面内嵌的 PDF（`iframe` / `embed` / 页面链接），一键加载为参考文档。跨域 iframe 中的 PDF 也能扫到：扩展会在每个 iframe 内运行并通过消息中继汇总结果（支持多层嵌套）。注意扫描时需等页面（含 iframe）完全加载。
+也可以点 **扫描当前页面** 自动检测页面内嵌的 PDF（`iframe` / `embed` / 页面链接），一键加载为参考资料。跨域 iframe 中的 PDF 也能扫到：扩展会在每个 iframe 内运行并通过消息中继汇总结果（支持多层嵌套）。注意扫描时需等页面（含 iframe）完全加载。
 
 ### 4. 作答
 
