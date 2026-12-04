@@ -1,5 +1,6 @@
 import { I18N } from './i18n.js';
 import { LOGO_SVG, ICON_PATHS, icon, brandIcon, chip, groupTitle, fileTone } from './icons.js';
+import { extractPptx } from './pptx.js';
 import { PROVIDER_PRESETS, ANTHROPIC_MODELS, presetById, presetOf } from './providers.js';
 
 // Whole content-script body; called once per frame from index.js.
@@ -855,7 +856,7 @@ export function main() {
         tabContainers.docs.innerHTML = `
             ${groupTitle('upload', 'teal', t('uploadLabel'))}
             <div class="qah-field">
-                <input type="file" id="qah-pdf-file" accept=".pdf,.docx,.txt,.md,.markdown" multiple style="padding:6px">
+                <input type="file" id="qah-pdf-file" accept=".pdf,.docx,.pptx,.txt,.md,.markdown" multiple style="padding:6px">
             </div>
             ${groupTitle('link', 'blue', t('urlLabel'))}
             <div class="qah-field">
@@ -1468,6 +1469,10 @@ export function main() {
                 const buf = await file.arrayBuffer();
                 const result = await mammoth.extractRawText({ arrayBuffer: buf });
                 pdfDocs.push({ name: file.name, text: result.value });
+            } else if (ext === 'pptx') {
+                await loadPptx(await file.arrayBuffer(), file.name);
+            } else if (ext === 'ppt') {
+                throw new Error(t('pptLegacy'));
             } else if (ext === 'txt' || ext === 'md' || ext === 'markdown') {
                 const text = await file.text();
                 pdfDocs.push({ name: file.name, text });
@@ -1486,7 +1491,8 @@ export function main() {
         if (statusEl) statusEl.textContent = t('downloading');
         try {
             const isPDF = /\.pdf(\?|$)/i.test(url);
-            if (isPDF) {
+            const isPptx = /\.pptx(\?|$)/i.test(url);
+            if (isPDF || isPptx) {
                 const resp = await new Promise((resolve) => {
                     chrome.runtime.sendMessage({ type: 'FETCH_BINARY', url }, resolve);
                 });
@@ -1494,8 +1500,9 @@ export function main() {
                 const binary = atob(resp.base64);
                 const bytes = new Uint8Array(binary.length);
                 for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-                const name = url.split('/').pop().split('?')[0] || 'document.pdf';
-                await extractPDF(bytes, name);
+                const name = url.split('/').pop().split('?')[0] || (isPptx ? 'slides.pptx' : 'document.pdf');
+                if (isPptx) await loadPptx(bytes.buffer, name);
+                else await extractPDF(bytes, name);
                 if (statusEl) statusEl.textContent = t('fileDone', name);
                 return true;
             } else {
@@ -1524,6 +1531,13 @@ export function main() {
             if (statusEl) statusEl.textContent = t('urlFail', e.message);
             return false;
         }
+    }
+
+    // Slides map onto the PDF page structure, so prompts cite them as page N
+    async function loadPptx(buf, name) {
+        const pages = await extractPptx(buf, t('slideNotes'));
+        if (!pages.length) throw new Error(t('pptxEmpty'));
+        pdfDocs.push({ name, pages });
     }
 
     async function extractPDF(data, name) {

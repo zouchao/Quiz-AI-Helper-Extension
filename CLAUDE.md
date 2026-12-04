@@ -22,6 +22,7 @@ Quiz AI Helper — 浏览器扩展 (Manifest V3，基于 [WXT](https://wxt.dev) 
   - `main.js` — `export function main()`：UI 面板、答题逻辑、域名门控、配置管理（整个函数体即原来的 IIFE）
   - `i18n.js` — `export const I18N`（中/英词典）
   - `icons.js` — logo / 线性图标 SVG 及 `icon()` / `chip()` / `groupTitle()` / `fileTone()` 助手，ES module 导出；`BRAND_PATHS` + `brandIcon()` 是服务商单色品牌图标（来自 `@lobehub/icons-static-svg`，MIT，fill=currentColor）
+  - `pptx.js` — `extractPptx()`：.pptx 解析（原生 `DecompressionStream` 读 zip，不引第三方库），按 `presentation.xml` 顺序提取每页文字 + 备注，返回 `[{page, text}]` 与 PDF 同构；旧版 .ppt 不支持
   - `providers.js` — `PROVIDER_PRESETS`（AI 服务商预设：协议、默认 endpoint、推荐模型、Key 申请链接、`vision:false` / `noKey` 标记）
   - `style.css` — 面板全部样式；选择器一律以 `#qah-btn` / `#qah-panel` 限定，避免污染宿主页面
 - `public/` — 原样复制到构建产物根目录（路径不变）：`_locales/`、`lib/`、`images/`

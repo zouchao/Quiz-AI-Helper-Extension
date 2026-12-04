@@ -61,7 +61,7 @@ const BRAND_PATHS = {
     siliconflow: '<path clip-rule="evenodd" d="M22.956 6.521H12.522c-.577 0-1.044.468-1.044 1.044v3.13c0 .577-.466 1.044-1.043 1.044H1.044c-.577 0-1.044.467-1.044 1.044v4.174C0 17.533.467 18 1.044 18h10.434c.577 0 1.044-.467 1.044-1.043v-3.13c0-.578.466-1.044 1.043-1.044h9.391c.577 0 1.044-.467 1.044-1.044V7.565c0-.576-.467-1.044-1.044-1.044z"/>'
 };
 const brandIcon = (name) => '<svg class="qah-ic" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true">' + BRAND_PATHS[name] + '</svg>';
-// File-type chip colour: PDF coral, Word blue, text/markdown teal
-const fileTone = (name) => /\.pdf$/i.test(name) ? 'coral' : /\.docx?$/i.test(name) ? 'blue' : 'teal';
+// File-type chip colour: PDF coral, Word blue, PowerPoint gold, text/markdown teal
+const fileTone = (name) => /\.pdf$/i.test(name) ? 'coral' : /\.docx?$/i.test(name) ? 'blue' : /\.pptx$/i.test(name) ? 'gold' : 'teal';
 
 export { LOGO_SVG, ICON_PATHS, BRAND_PATHS, icon, brandIcon, chip, groupTitle, fileTone };

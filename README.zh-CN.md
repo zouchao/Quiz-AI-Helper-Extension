@@ -12,7 +12,7 @@
 
 ## 功能特性
 
-- 📄 **参考资料问答** — 加载 PDF / DOCX / TXT / Markdown 资料（本地文件或 URL），AI 基于资料内容作答
+- 📄 **参考资料问答** — 加载 PDF / DOCX / PPTX / TXT / Markdown 资料（本地文件或 URL），AI 基于资料内容作答
 - 📸 **截图作答** — 一键截取当前页面，或 `Ctrl+V` 粘贴剪贴板截图；一道题跨多屏时可连续添加，最多 20 张，由视觉模型按顺序识别并作答
 - 🆓 **无资料模式** — 不依赖参考资料，直接让 AI 回答页面题目
 - 🤖 **多服务商管理** — 可保存多个 AI 服务商，点一下即可切换当前使用的那个（答题页也能快速切换）
@@ -87,7 +87,7 @@ git tag v0.2.0 && git push --follow-tags
 
 ### 3. 加载参考资料（可选）
 
-在 **资料** 标签中上传本地文件（PDF / Word / TXT / Markdown）或粘贴链接，支持多选和网页链接自动识别：
+在 **资料** 标签中上传本地文件（PDF / Word / PowerPoint / TXT / Markdown）或粘贴链接，支持多选和网页链接自动识别：
 
 <img src="docs/screenshots/03-docs-tab-zh.png" alt="资料标签" width="520">
 
