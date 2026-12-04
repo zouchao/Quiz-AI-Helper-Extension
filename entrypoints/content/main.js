@@ -1,6 +1,7 @@
 import { I18N } from './i18n.js';
 import { LOGO_SVG, ICON_PATHS, icon, brandIcon, chip, groupTitle, fileTone } from './icons.js';
 import { extractPptx } from './pptx.js';
+import { isSubtitleText, parseSubtitles, formatTranscript, youtubeVideoId, youtubeTitle, grabYoutubeTranscript } from './captions.js';
 import { PROVIDER_PRESETS, ANTHROPIC_MODELS, presetById, presetOf } from './providers.js';
 
 // Whole content-script body; called once per frame from index.js.
@@ -30,7 +31,7 @@ export function main() {
     const SHOT_MAX_EDGE = 2576; // long edge, px; current Claude / GPT vision models downscale beyond this
     let pdfDocs = []; // [{name, text}] - stores all document types
     let noDocMode = false;
-    let lastScanUrls = [];        // survives re-render so you can load several PDFs from one scan
+    let lastScanUrls = [];        // survives re-render so you can load several PDFs from one scan; 'youtube:<id>' = current video's transcript
     let loadedScanUrls = new Set(); // scanned URLs already loaded, shown as ✓ Loaded
     let config = Object.assign({
         providers: [],         // [{id, preset, name, protocol, baseUrl, apiKey, model}], see providers.js
@@ -768,6 +769,15 @@ export function main() {
         doc.querySelectorAll('iframe[src], frame[src], embed[src], object[data], a[href]').forEach(el => {
             add(el.getAttribute('src') || el.getAttribute('data') || el.getAttribute('href'));
         });
+        // Subtitle files attached to <video> elements (chapters/metadata tracks are not speech)
+        doc.querySelectorAll('video track[src]').forEach(el => {
+            const kind = (el.getAttribute('kind') || 'subtitles').toLowerCase();
+            if (kind !== 'subtitles' && kind !== 'captions') return;
+            try {
+                const abs = new URL(el.getAttribute('src'), doc.baseURI || location.href).href;
+                if (/^https?:/.test(abs)) seen.add(abs);
+            } catch(e) { /* ignore malformed urls */ }
+        });
         doc.querySelectorAll('iframe, frame').forEach(f => {
             try {
                 if (f.contentDocument && f.contentDocument !== doc) scanEmbeddedPdfs(f.contentDocument, seen);
@@ -811,7 +821,8 @@ export function main() {
         const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
         const own = scanEmbeddedPdfs(document);
         const extra = await relayScanToChildren(nonce);
-        return [...new Set(own.concat(extra))];
+        const yt = youtubeVideoId();
+        return [...new Set((yt ? ['youtube:' + yt] : []).concat(own, extra))];
     }
 
     // Render the persisted scan-result list (lastScanUrls) into #qah-scan-result.
@@ -820,21 +831,27 @@ export function main() {
     function renderScanResult() {
         const box = document.getElementById('qah-scan-result');
         if (!box) return;
+        // YouTube is a single-page app: drop a transcript entry once the user moved to another video
+        const yt = youtubeVideoId();
+        lastScanUrls = lastScanUrls.filter(u => !u.startsWith('youtube:') || u === 'youtube:' + yt);
         if (!lastScanUrls.length) { box.innerHTML = ''; return; }
         box.innerHTML = lastScanUrls.map(u => {
-            const name = decodeURIComponent((u.split('/').pop() || u).split('?')[0]);
+            const yt = u.startsWith('youtube:');
+            let name = yt ? t('ytTranscriptItem', youtubeTitle()) : (u.split('/').pop() || u).split('?')[0];
+            try { if (!yt) name = decodeURIComponent(name); } catch(e) { /* keep it encoded */ }
             const action = loadedScanUrls.has(u)
                 ? `<span style="color:var(--qah-teal);font-size:11px;font-weight:500;padding:4px 8px;white-space:nowrap">${t('loadedMark')}</span>`
                 : `<button class="qah-btn secondary" data-load="${escHtml(u)}" style="padding:4px 8px;font-size:11px">${t('load')}</button>`;
             return `<div class="qah-pdf-item">
-                ${chip('search', 'violet')}<span class="name" title="${escHtml(u)}">${escHtml(name)}</span>
+                ${yt ? chip('video', 'violet') : chip('search', 'violet')}<span class="name" title="${escHtml(yt ? name : u)}">${escHtml(name)}</span>
                 ${action}
             </div>`;
         }).join('');
         box.querySelectorAll('[data-load]').forEach(b => {
             b.onclick = async () => {
-                const ok = await loadUrl(b.dataset.load);
-                if (ok) loadedScanUrls.add(b.dataset.load);
+                const u = b.dataset.load;
+                const ok = u.startsWith('youtube:') ? await loadYoutube() : await loadUrl(u);
+                if (ok) loadedScanUrls.add(u);
                 renderDocsTab();
             };
         });
@@ -847,8 +864,8 @@ export function main() {
         const prevStatus = prevStatusEl ? prevStatusEl.textContent : '';
         let listHtml = pdfDocs.map((d, i) => `
             <div class="qah-pdf-item">
-                ${chip('file', fileTone(d.name))}<span class="name" title="${d.name}">${d.name}</span>
-                <span class="meta">${d.pages ? t('pagesUnit', d.pages.length) : t('chunksUnit', Math.round(d.text.length/500))}</span>
+                ${d.video ? chip('video', 'violet') : chip('file', fileTone(d.name))}<span class="name" title="${escHtml(d.name)}">${escHtml(d.name)}</span>
+                <span class="meta">${d.pages ? t('pagesUnit', d.pages.length) : d.video ? d.video : t('chunksUnit', Math.round(d.text.length/500))}</span>
                 <button class="qah-btn danger" data-rm="${i}" style="padding:4px 8px;font-size:11px">${icon('trash')}${t('del')}</button>
             </div>
         `).join('') || `<div class="qah-empty">${chip('docs', 'teal')}<span>${t('noDocs')}</span></div>`;
@@ -856,7 +873,7 @@ export function main() {
         tabContainers.docs.innerHTML = `
             ${groupTitle('upload', 'teal', t('uploadLabel'))}
             <div class="qah-field">
-                <input type="file" id="qah-pdf-file" accept=".pdf,.docx,.pptx,.txt,.md,.markdown" multiple style="padding:6px">
+                <input type="file" id="qah-pdf-file" accept=".pdf,.docx,.pptx,.txt,.md,.markdown,.vtt,.srt" multiple style="padding:6px">
             </div>
             ${groupTitle('link', 'blue', t('urlLabel'))}
             <div class="qah-field">
@@ -1473,6 +1490,8 @@ export function main() {
                 await loadPptx(await file.arrayBuffer(), file.name);
             } else if (ext === 'ppt') {
                 throw new Error(t('pptLegacy'));
+            } else if (ext === 'vtt' || ext === 'srt') {
+                addTranscript(file.name, parseSubtitles(await file.text()));
             } else if (ext === 'txt' || ext === 'md' || ext === 'markdown') {
                 const text = await file.text();
                 pdfDocs.push({ name: file.name, text });
@@ -1512,8 +1531,14 @@ export function main() {
                     }, resolve);
                 });
                 if (!resp || !resp.ok) throw new Error(resp ? resp.error : t('downloadFail'));
-                const contentType = resp.text.slice(0, 100);
                 let text = resp.text;
+                // Subtitle file (scanned <track>, or a pasted .vtt/.srt link)
+                if (isSubtitleText(text)) {
+                    const name = decodeURIComponent(url.split('/').pop().split('?')[0]) || 'subtitles.vtt';
+                    addTranscript(name, parseSubtitles(text));
+                    if (statusEl) statusEl.textContent = t('fileDone', name);
+                    return true;
+                }
                 if (text.includes('<html') || text.includes('<HTML') || text.includes('<!DOCTYPE')) {
                     text = text.replace(/<script[\s\S]*?<\/script>/gi, '')
                                .replace(/<style[\s\S]*?<\/style>/gi, '')
@@ -1529,6 +1554,28 @@ export function main() {
         } catch(e) {
             console.error('[Quiz AI Helper] loadUrl failed:', e);
             if (statusEl) statusEl.textContent = t('urlFail', e.message);
+            return false;
+        }
+    }
+
+    // Subtitles become one text doc of "[m:ss] ..." paragraphs; `video` holds the duration for the list
+    function addTranscript(name, cues) {
+        if (!cues.length) throw new Error(t('subsEmpty'));
+        const { text, duration } = formatTranscript(cues);
+        pdfDocs.push({ name, text, video: duration || '' });
+    }
+
+    async function loadYoutube() {
+        const statusEl = document.getElementById('qah-load-status');
+        if (statusEl) statusEl.textContent = t('ytLoading');
+        try {
+            const cues = await grabYoutubeTranscript();
+            addTranscript(youtubeTitle(), cues);
+            if (statusEl) statusEl.textContent = t('fileDone', youtubeTitle());
+            return true;
+        } catch(e) {
+            console.error('[Quiz AI Helper] YouTube transcript failed:', e);
+            if (statusEl) statusEl.textContent = t(e.code || 'ytTimeout');
             return false;
         }
     }

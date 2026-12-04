@@ -12,7 +12,7 @@ A browser extension (Manifest V3) for Chrome, Edge, Firefox and other Chromium b
 
 ## Features
 
-- 📄 **Answers from your materials**: load PDF / DOCX / PPTX / TXT / Markdown (local files or URLs); the AI answers from their content
+- 📄 **Answers from your materials**: load PDF / DOCX / PPTX / TXT / Markdown or video subtitles (VTT / SRT, YouTube transcripts), from local files or URLs; the AI answers from their content
 - 📸 **Screenshot answering**: capture the current page in one click, or paste a clipboard screenshot with `Ctrl+V`; add up to 20 screenshots for a question that spans several screens, and a vision model reads them in order and answers
 - 🆓 **No-materials mode**: skip the materials and let the AI answer from its own knowledge
 - 🤖 **Multiple providers**: save several AI providers and switch the one in use with a click (also from the Answer tab)
@@ -87,11 +87,13 @@ The **Settings** tab holds the interface language, theme, active domains, hotkey
 
 ### 3. Load reference materials (optional)
 
-In the **Materials** tab, upload local files (PDF / Word / PowerPoint / TXT / Markdown) or paste a link. Multiple selection is supported, and web pages and PDFs are detected automatically:
+In the **Materials** tab, upload local files (PDF / Word / PowerPoint / TXT / Markdown / VTT / SRT subtitles) or paste a link. Multiple selection is supported, and web pages and PDFs are detected automatically:
 
 <img src="docs/screenshots/03-docs-tab.png" alt="Materials tab" width="520">
 
 You can also click **Scan this page** to detect PDFs embedded in the page (`iframe` / `embed` / links) and load them as references in one click. PDFs inside cross-origin iframes are found too: the extension runs inside each iframe and relays the results upward through messages (nested iframes are supported). Wait for the page, including its iframes, to finish loading before scanning.
+
+The scan also picks up video subtitles: on a YouTube video page it offers the video's transcript (read from YouTube's own "Show transcript" panel), and on other pages the subtitle tracks attached to `<video>` elements. They load as timestamped text (`[3:25] ...`), so the AI can point to where in the video the answer is. Videos without subtitles can't be used this way yet.
 
 ### 4. Answer
 

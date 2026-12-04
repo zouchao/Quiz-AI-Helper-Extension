@@ -23,6 +23,7 @@ Quiz AI Helper — 浏览器扩展 (Manifest V3，基于 [WXT](https://wxt.dev) 
   - `i18n.js` — `export const I18N`（中/英词典）
   - `icons.js` — logo / 线性图标 SVG 及 `icon()` / `chip()` / `groupTitle()` / `fileTone()` 助手，ES module 导出；`BRAND_PATHS` + `brandIcon()` 是服务商单色品牌图标（来自 `@lobehub/icons-static-svg`，MIT，fill=currentColor）
   - `pptx.js` — `extractPptx()`：.pptx 解析（原生 `DecompressionStream` 读 zip，不引第三方库），按 `presentation.xml` 顺序提取每页文字 + 备注，返回 `[{page, text}]` 与 PDF 同构；旧版 .ppt 不支持
+  - `captions.js` — 视频字幕：`parseSubtitles()`（VTT/SRT）→ `formatTranscript()`（每 ~30 秒一段 `[m:ss] …`，去掉自动字幕的滚动重复）；YouTube 字幕从页面「显示文字稿」面板的 DOM 读取（`grabYoutubeTranscript()`，新旧两种 segment 元素都兼容），**不要改回请求 timedtext 接口**：现在要播放器生成的 token，外部请求只返回空 body。扫描结果里 `youtube:<id>` 表示当前视频字幕，`<video><track>` 字幕轨按普通 URL 加载、靠 `isSubtitleText()` 识别
   - `providers.js` — `PROVIDER_PRESETS`（AI 服务商预设：协议、默认 endpoint、推荐模型、Key 申请链接、`vision:false` / `noKey` 标记）
   - `style.css` — 面板全部样式；选择器一律以 `#qah-btn` / `#qah-panel` 限定，避免污染宿主页面
 - `public/` — 原样复制到构建产物根目录（路径不变）：`_locales/`、`lib/`、`images/`
